@@ -1,0 +1,415 @@
+{% extends 'expenses/base.html' %}
+{% block title %}Dashboard – SpendSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+
+  <!-- Header row -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="mb-0" style="font-weight:800;letter-spacing:-1px;">Dashboard</h2>
+      <p class="text-secondary mb-0" style="font-size:.88rem;">Track every rupee you spend.</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#expenseModal">
+      <i class="bi bi-plus-lg me-1"></i> Add Expense
+    </button>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-label mb-1"><i class="bi bi-calendar-month me-1"></i>This Month</div>
+        <div class="stat-value text-white">₹<span id="stat-month">{{ monthly_total }}</span></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-label mb-1"><i class="bi bi-wallet2 me-1"></i>All Time</div>
+        <div class="stat-value text-white">₹<span id="stat-total">{{ total_all }}</span></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-label mb-1"><i class="bi bi-grid me-1"></i>Categories</div>
+        <div class="stat-value" style="color:var(--accent);" id="stat-cats">–</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-label mb-1"><i class="bi bi-receipt me-1"></i>Records</div>
+        <div class="stat-value" style="color:var(--accent2);" id="stat-count">–</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts + recent -->
+  <div class="row g-3 mb-4">
+    <!-- Monthly trend chart -->
+    <div class="col-12 col-md-7">
+      <div class="card h-100">
+        <div class="card-header">Monthly Trend</div>
+        <div class="card-body" style="padding:1rem;">
+          <canvas id="monthlyChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+    <!-- Category donut -->
+    <div class="col-12 col-md-5">
+      <div class="card h-100">
+        <div class="card-header">This Month by Category</div>
+        <div class="card-body d-flex align-items-center justify-content-center" style="padding:1rem;">
+          <canvas id="catChart" width="200" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters + Table -->
+  <div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <span>All Expenses</span>
+      <!-- Filters -->
+      <div class="d-flex gap-2 flex-wrap">
+        <input id="searchInput" type="text" class="form-control form-control-sm" placeholder="🔍 Search…" style="width:160px;" />
+        <select id="filterCategory" class="form-select form-select-sm" style="width:140px;">
+          <option value="">All categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>
+          {% endfor %}
+        </select>
+        <input id="filterMonth" type="month" class="form-control form-control-sm" style="width:148px;" value="{{ today|slice:':7' }}" />
+        <button id="clearFilters" class="btn btn-outline-secondary btn-sm">Clear</button>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th style="width:90px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody">
+            <tr><td colspan="5" class="text-center py-4 text-secondary">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+
+<!-- ── Add / Edit Modal ──────────────────────────────────────────────── -->
+<div class="modal fade" id="expenseModal" tabindex="-1" aria-labelledby="expenseModalLabel">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="expenseModalLabel">Add Expense</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="expenseId" />
+        <div class="mb-3">
+          <label class="form-label">Title *</label>
+          <input type="text" id="expTitle" class="form-control" placeholder="e.g. Grocery shopping" />
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Amount (₹) *</label>
+            <input type="number" id="expAmount" class="form-control" placeholder="0.00" min="0.01" step="0.01" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Date *</label>
+            <input type="date" id="expDate" class="form-control" />
+          </div>
+        </div>
+        <div class="mb-3 mt-2">
+          <label class="form-label">Category</label>
+          <select id="expCategory" class="form-select">
+            <option value="">— Uncategorized —</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-1">
+          <label class="form-label">Description</label>
+          <textarea id="expDescription" class="form-control" rows="2" placeholder="Optional notes…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="saveExpenseBtn" class="btn btn-primary">
+          <i class="bi bi-check-lg me-1"></i>Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete Confirm Modal ─────────────────────────────────────────── -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content text-center">
+      <div class="modal-body py-4">
+        <div style="font-size:2.5rem;">🗑️</div>
+        <p class="mt-2 mb-0">Delete this expense?</p>
+        <small class="text-secondary">This cannot be undone.</small>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pt-0">
+        <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger btn-sm">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/* ─────────────────────────────────────────────
+   SpendSmart – Dashboard JS
+   Uses jQuery + AJAX to talk to Django REST API
+───────────────────────────────────────────── */
+
+let deleteId = null;
+let monthlyChart = null;
+let catChart = null;
+
+// ── Helpers ─────────────────────────────────
+function fmtAmount(v) {
+  return parseFloat(v).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
+function buildBadge(name, icon, color) {
+  return `<span class="cat-badge" style="background:${color}22;color:${color};">${icon} ${name}</span>`;
+}
+
+// ── Render table ─────────────────────────────
+function renderTable(expenses) {
+  const $tbody = $('#expenseTableBody');
+  if (!expenses.length) {
+    $tbody.html('<tr><td colspan="5" class="text-center py-4 text-secondary">No expenses found.</td></tr>');
+    return;
+  }
+  let html = '';
+  expenses.forEach(e => {
+    html += `<tr>
+      <td><span style="font-weight:500;">${e.title}</span>
+        ${e.description ? `<br><small class="text-secondary">${e.description}</small>` : ''}
+      </td>
+      <td>${buildBadge(e.category_name, e.category_icon, e.category_color)}</td>
+      <td><span class="text-secondary" style="font-size:.85rem;">${e.date}</span></td>
+      <td><span style="font-family:'Syne',sans-serif;font-weight:600;">₹${fmtAmount(e.amount)}</span></td>
+      <td>
+        <button class="btn btn-outline-secondary btn-sm me-1 edit-btn" data-id="${e.id}" title="Edit"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm delete-btn" style="background:rgba(239,68,68,.12);color:#ef4444;border:none;" data-id="${e.id}" title="Delete"><i class="bi bi-trash3"></i></button>
+      </td>
+    </tr>`;
+  });
+  $tbody.html(html);
+
+  // Bind action buttons
+  $('.edit-btn').on('click', function() { openEditModal($(this).data('id')); });
+  $('.delete-btn').on('click', function() { openDeleteModal($(this).data('id')); });
+}
+
+// ── Fetch expenses (AJAX) ────────────────────
+function loadExpenses() {
+  const params = {
+    search: $('#searchInput').val(),
+    category: $('#filterCategory').val(),
+    month: $('#filterMonth').val(),
+  };
+  $.ajax({
+    url: '/api/expenses/',
+    type: 'GET',
+    data: params,
+    success: function(res) {
+      renderTable(res.expenses);
+      $('#stat-count').text(res.expenses.length);
+      // count unique categories in result
+      const cats = new Set(res.expenses.map(e => e.category_name));
+      $('#stat-cats').text(cats.size);
+    },
+    error: function() { showToast('Failed to load expenses', 'error'); }
+  });
+}
+
+// ── Load charts (AJAX) ───────────────────────
+function loadCharts() {
+  $.getJSON('/api/summary/', function(res) {
+    // Monthly bar chart
+    const labels = res.months.map(m => m.label);
+    const values = res.months.map(m => m.total);
+
+    if (monthlyChart) monthlyChart.destroy();
+    const ctx = document.getElementById('monthlyChart').getContext('2d');
+    monthlyChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Spent (₹)',
+          data: values,
+          backgroundColor: 'rgba(124,106,247,0.6)',
+          borderColor: '#7c6af7',
+          borderWidth: 2,
+          borderRadius: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#8890a8' }, grid: { color: '#2a2d3e' } },
+          y: { ticks: { color: '#8890a8', callback: v => '₹' + v.toLocaleString('en-IN') }, grid: { color: '#2a2d3e' } }
+        }
+      }
+    });
+
+    // Category donut chart
+    if (!res.categories.length) return;
+    const catLabels = res.categories.map(c => c.icon + ' ' + c.name);
+    const catValues = res.categories.map(c => c.total);
+    const catColors = res.categories.map(c => c.color);
+
+    if (catChart) catChart.destroy();
+    const ctx2 = document.getElementById('catChart').getContext('2d');
+    catChart = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{ data: catValues, backgroundColor: catColors, borderWidth: 0 }]
+      },
+      options: {
+        cutout: '68%',
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#8890a8', boxWidth: 12, padding: 12 } }
+        }
+      }
+    });
+  });
+}
+
+// ── Save (Create / Update) ────────────────────
+$('#saveExpenseBtn').on('click', function() {
+  const id = $('#expenseId').val();
+  const payload = {
+    title: $('#expTitle').val().trim(),
+    amount: parseFloat($('#expAmount').val()),
+    category_id: $('#expCategory').val() || null,
+    date: $('#expDate').val(),
+    description: $('#expDescription').val().trim(),
+  };
+
+  if (!payload.title || !payload.amount || !payload.date) {
+    showToast('Title, amount and date are required.', 'error');
+    return;
+  }
+
+  const url = id ? `/api/expenses/${id}/` : '/api/expenses/';
+  const method = id ? 'PUT' : 'POST';
+
+  $.ajax({
+    url: url,
+    type: method,
+    data: JSON.stringify(payload),
+    success: function(res) {
+      $('#expenseModal').modal('hide');
+      showToast(id ? 'Expense updated!' : 'Expense added!');
+      loadExpenses();
+      loadCharts();
+      if (!id) updateStatTotals(payload.amount, '+');
+    },
+    error: function(xhr) {
+      const msg = xhr.responseJSON?.message || 'Something went wrong.';
+      showToast(msg, 'error');
+    }
+  });
+});
+
+// ── Edit modal ────────────────────────────────
+function openEditModal(id) {
+  $.getJSON(`/api/expenses/${id}/`, function(res) {
+    const e = res.expense;
+    $('#expenseId').val(e.id);
+    $('#expTitle').val(e.title);
+    $('#expAmount').val(e.amount);
+    $('#expDate').val(e.date);
+    $('#expCategory').val(e.category_id || '');
+    $('#expDescription').val(e.description);
+    $('#expenseModalLabel').text('Edit Expense');
+    $('#expenseModal').modal('show');
+  });
+}
+
+// ── Delete modal ──────────────────────────────
+function openDeleteModal(id) {
+  deleteId = id;
+  $('#deleteModal').modal('show');
+}
+
+$('#confirmDeleteBtn').on('click', function() {
+  if (!deleteId) return;
+  $.ajax({
+    url: `/api/expenses/${deleteId}/`,
+    type: 'DELETE',
+    success: function() {
+      $('#deleteModal').modal('hide');
+      showToast('Expense deleted.', 'error');
+      deleteId = null;
+      loadExpenses();
+      loadCharts();
+    },
+    error: function() { showToast('Could not delete.', 'error'); }
+  });
+});
+
+// ── Reset modal form on close ─────────────────
+$('#expenseModal').on('hidden.bs.modal', function() {
+  $('#expenseId').val('');
+  $('#expTitle,#expAmount,#expDescription').val('');
+  $('#expDate').val('{{ today }}');
+  $('#expCategory').val('');
+  $('#expenseModalLabel').text('Add Expense');
+});
+
+// ── Filters (AJAX live search) ────────────────
+let filterTimer;
+$('#searchInput').on('input', function() {
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(loadExpenses, 350);
+});
+$('#filterCategory, #filterMonth').on('change', loadExpenses);
+$('#clearFilters').on('click', function() {
+  $('#searchInput').val('');
+  $('#filterCategory').val('');
+  $('#filterMonth').val('{{ today|slice:":7" }}');
+  loadExpenses();
+});
+
+// ── Running totals helper ─────────────────────
+function updateStatTotals(amount, op) {
+  ['#stat-month', '#stat-total'].forEach(sel => {
+    let cur = parseFloat($(sel).text().replace(/,/g, '')) || 0;
+    cur = op === '+' ? cur + amount : cur - amount;
+    $(sel).text(fmtAmount(cur));
+  });
+}
+
+// ── Init ──────────────────────────────────────
+$(document).ready(function() {
+  $('#expDate').val('{{ today }}');
+  loadExpenses();
+  loadCharts();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+[
+  {"model": "expenses.category", "pk": 1, "fields": {"name": "Food & Dining",   "icon": "🍽️", "color": "#f97316"}},
+  {"model": "expenses.category", "pk": 2, "fields": {"name": "Transport",        "icon": "🚗", "color": "#3b82f6"}},
+  {"model": "expenses.category", "pk": 3, "fields": {"name": "Shopping",         "icon": "🛍️", "color": "#ec4899"}},
+  {"model": "expenses.category", "pk": 4, "fields": {"name": "Entertainment",    "icon": "🎬", "color": "#a855f7"}},
+  {"model": "expenses.category", "pk": 5, "fields": {"name": "Health",           "icon": "🏥", "color": "#22c55e"}},
+  {"model": "expenses.category", "pk": 6, "fields": {"name": "Utilities",        "icon": "⚡", "color": "#eab308"}},
+  {"model": "expenses.category", "pk": 7, "fields": {"name": "Education",        "icon": "📚", "color": "#06b6d4"}},
+  {"model": "expenses.category", "pk": 8, "fields": {"name": "Other",            "icon": "💰", "color": "#6366f1"}}
+]

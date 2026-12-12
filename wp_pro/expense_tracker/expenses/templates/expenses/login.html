@@ -1,0 +1,41 @@
+{% extends 'expenses/base.html' %}
+{% block title %}Login – SpendSmart{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-center" style="min-height:100vh;padding:2rem;">
+  <div style="width:100%;max-width:400px;">
+
+    <div class="text-center mb-4">
+      <h1 style="font-size:2.2rem;font-weight:800;letter-spacing:-1px;">
+        Spend<span style="color:var(--accent);">Smart</span>
+      </h1>
+      <p class="text-secondary" style="font-size:.9rem;">Your personal expense tracker</p>
+    </div>
+
+    <div class="card p-4">
+      <h5 class="mb-4" style="font-weight:700;">Sign in</h5>
+
+      {% if form.errors %}
+      <div class="alert alert-danger mb-3">Invalid username or password.</div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control" placeholder="Enter username" autofocus required />
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Sign In</button>
+      </form>
+
+      <p class="text-center text-secondary mt-3 mb-0" style="font-size:.88rem;">
+        New here? <a href="{% url 'register' %}" style="color:var(--accent);">Create an account</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
